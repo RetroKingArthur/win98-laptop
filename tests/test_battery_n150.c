@@ -44,17 +44,17 @@ int main(void)
 
     /* { left, full, design, current, mV }: read on the laptop, charging and full */
     details(0x05, 2, 95, (struct battery_words){ 0x0AC3, 0x0B54, 0x1130, 0x0185, 0x3119 },
-            "Battery:\t\t95%, charging\r\nFull in:\t\tabout 22 min\r\nCharge:\t\t2755 of 2900 mAh\r\n"
-            "Condition:\t\t65% of 4400 mAh when new\r\nCharging at:\t389 mA\r\nVoltage:\t\t12.56 V");
+            "Battery:\t95%, charging\r\nFull in:\t22 min\r\nCharge:\t2755 of 2900 mAh\r\n"
+            "Health:\t65% of 4400 mAh\r\nPower:\t389 mA, 12.56 V");
     details(0x05, 0, 100, (struct battery_words){ 0x0B54, 0x0B54, 0x1130, 0, 0x30B8 },
-            "Battery:\t\t100%, full, on mains power\r\nCharge:\t\t2900 of 2900 mAh\r\n"
-            "Condition:\t\t65% of 4400 mAh when new\r\nCurrent:\t\t0 mA\r\nVoltage:\t\t12.47 V");
+            "Battery:\t100%, full, on mains power\r\nCharge:\t2900 of 2900 mAh\r\n"
+            "Health:\t65% of 4400 mAh\r\nPower:\t0 mA, 12.47 V");
     /* discharging: the current is negative (-1000) */
     details(0x01, 1, 50, (struct battery_words){ 1450, 2900, 4400, 0xFC18, 11005 },
-            "Battery:\t\t50%\r\nTime left:\t\tabout 1 h 27 min\r\nCharge:\t\t1450 of 2900 mAh\r\n"
-            "Condition:\t\t65% of 4400 mAh when new\r\nUsing:\t\t1000 mA\r\nVoltage:\t\t11.00 V");
+            "Battery:\t50%\r\nLasts:\t1 h 27 min\r\nCharge:\t1450 of 2900 mAh\r\n"
+            "Health:\t65% of 4400 mAh\r\nPower:\t1000 mA, 11.00 V");
     /* nothing known but the percentage; no battery */
-    details(0x01, 1, 50, (struct battery_words){ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF }, "Battery:\t\t50%");
+    details(0x01, 1, 50, (struct battery_words){ 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF }, "Battery:\t50%");
     details(0x04, 0, 0xFF, (struct battery_words){ 0, 0, 0, 0, 0 }, "No battery, on mains power");
     if (!failures)
         printf("battery tests (" MACHINE_NAME "): ok\n");

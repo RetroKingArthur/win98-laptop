@@ -497,7 +497,7 @@ static void show_battery_details(void)
         w.mv = ec_word(MACHINE_EC_BAT_VOLTAGE);
     }
     battery_details(&bat, &w, t);
-    MessageBoxA(main_wnd, t, "Battery health", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+    MessageBoxA(main_wnd, t, "Battery health", MB_OK | MB_SETFOREGROUND);
     open = 0;
 }
 #endif
