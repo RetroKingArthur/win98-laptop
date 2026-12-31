@@ -9,6 +9,9 @@
  *   - LBB, in the graphics chip's PCI configuration space, scales the
  *     backlight (BLC_PWM_CTL combination mode).
  *
+ * On a machine whose Fn keys are not worked out (MACHINE_FNKEYS 0) it only
+ * reads the embedded controller; everything else is refused.
+ *
  * Every request runs start to finish here (the EC protocol is several port
  * accesses; PCI configuration is two and runs with interrupts off). The VxD
  * installs nothing, so it may be unloaded.
@@ -42,6 +45,7 @@ static inline void outb(unsigned short port, u8 v)
     __asm__ volatile("outb %0, %1" : : "a"(v), "Nd"(port));
 }
 
+#if MACHINE_FNKEYS      /* for the PCI configuration space */
 static inline u32 inl(unsigned short port)
 {
     u32 v;
@@ -65,6 +69,8 @@ static inline void irq_restore(u32 f)
 {
     __asm__ volatile("pushl %0\n\tpopfl" : : "r"(f) : "memory", "cc");
 }
+
+#endif
 
 /* ------------------------------------------------------------ EC */
 
@@ -114,6 +120,7 @@ static int ec_read(u8 addr, u8 *v)
     return 1;
 }
 
+#if MACHINE_FNKEYS
 static int ec_write(u8 addr, u8 v)
 {
     ec_flush();
@@ -178,11 +185,16 @@ static void lbb_set(u8 v)
     irq_restore(f);
 }
 
+#endif /* MACHINE_FNKEYS */
+
 /* ------------------------------------------------------------ requests */
 
 static void request(W98KEYS_REQ *r)
 {
-    u8 v = 0, q = 0;
+    u8 v = 0;
+#if MACHINE_FNKEYS
+    u8 q = 0;
+#endif
     r->status = W98KEYS_OK;
     switch (r->op) {
     case W98KEYS_OP_VERSION:
@@ -195,6 +207,7 @@ static void request(W98KEYS_REQ *r)
             r->status = W98KEYS_TIMEOUT;
         r->value = v;
         break;
+#if MACHINE_FNKEYS      /* otherwise refused: the EC is only read */
     case W98KEYS_OP_EC_WRITE:
         if ((r->addr != MACHINE_EC_ENHK && r->addr != MACHINE_EC_ENCR) || r->value > 0xFF)
             r->status = W98KEYS_REFUSED;
@@ -233,6 +246,7 @@ static void request(W98KEYS_REQ *r)
             r->value = lbb_get();
         }
         break;
+#endif
     default:
         r->status = W98KEYS_REFUSED;
     }

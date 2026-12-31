@@ -12,7 +12,7 @@ Sony, Intel or Microsoft.
 | `programs/fnkeys/` | `FNKEYS.EXE` + `FNHOOK.DLL` (FnKeys): volume, mute and brightness on the Fn keys, with a bar on screen; Fn Lock | works on the VAIO |
 | `programs/lapmgr/` | `LAPMGR.EXE` (Laptop Manager): processor speed (Auto / Eco / Performance) and temperature in the tray, the battery icon, Fn Lock, hiding empty card drives and their letters | works on the VAIO; the battery has only been seen as "no battery" |
 | `probe/` | `LAPPROBE.EXE` + `W98PROBE.VXD`: reads what a machine file for a new laptop is worked out from (the model, the BIOS's ACPI tables, the embedded controller's bytes, the backlight registers, the Fn keys' scan codes and events) and writes it next to itself. Read only; Setup does not install it `probe/dos/` is `LAPDOS.COM`, the same from plain DOS, for a laptop whose Fn keys stop Windows | `LAPPROBE` loaded and ran on a Samsung netbook, which then froze when Fn keys were pressed; `LAPDOS.COM` runs in QEMU under FreeDOS (tables saved, DSDT decompiles, keys logged) and has not run on a laptop |
-| `machine/` | `machine.h`, and `vaio_vpcw11.h`: every number that belongs to this laptop model | |
+| `machine/` | `machine.h`, and `vaio_vpcw11.h`: every number that belongs to this laptop model. `samsung_n150.h`: the Samsung N150, the battery only | the N150's battery icon and its details (click it) work on the laptop |
 | `tests/` | host tests | |
 | `tools/` | `mkvxd.py` (links a VxD without the DDK), `check_layers.sh` | |
 | `common/rt.c` | the few C runtime pieces the programs need | |
@@ -23,6 +23,7 @@ Sony, Intel or Microsoft.
     drivers/     W98KEYS.VXD, W98CPU.VXD      ring 0: ports, MSRs, idle
     ------------------------------------------------- machine/machine.h
     machine/vaio_vpcw11.h                     the Sony VAIO VPCW11S1E
+    machine/samsung_n150.h                    the Samsung N150 (battery only)
 
 Nothing in `drivers/` or `programs/` knows which laptop it runs on. The
 embedded controller's addresses, the hotkey event and its codes, the Fn
@@ -44,7 +45,8 @@ built byte-identical to the ones that run on the VAIO.
     ./build.sh [outdir]
 
 runs the host tests (Fn keys and levels, processor speed and load, battery)
-and builds the five files (default: `build/`). Needs `clang`, `python3` and
+and builds the five files (default: `build/`), and `LAPMGR.EXE` and
+`W98KEYS.VXD` for the Samsung N150 in `samsung-n150/` below it. Needs `clang`, `python3` and
 `mingw-w64` (`i686-w64-mingw32-gcc`).
 
 ## What is not here
