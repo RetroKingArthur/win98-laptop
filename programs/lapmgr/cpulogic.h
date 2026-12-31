@@ -14,6 +14,26 @@ struct speeds {
 /* tsc_khz: measured TSC rate (the Atom's TSC runs at the high ratio) */
 void cpu_speeds(unsigned long perf_status_hi, unsigned long tsc_khz, struct speeds *s);
 
+/* the speed setting, as saved in the registry ("Mode"): one of these, or a
+ * ratio between the low and the high one. (Build 2 had modes 3-5; no ratio
+ * of an Atom N2xx / N4xx is that low, so they become Auto.) */
+#define MODE_AUTO       0
+#define MODE_LOW        1
+#define MODE_HIGH       2
+
+/* the setting as this processor can have it: a ratio in between needs
+ * `steps` (this laptop and its driver do them); anything else becomes Auto,
+ * the lowest and highest ratio MODE_LOW and MODE_HIGH */
+int cpu_mode(const struct speeds *s, int mode, int steps);
+
+/* the PERF_CTL value for a setting cpu_mode() returned; auto_high: Auto
+ * wants full speed now. In between: the high speed's voltage. */
+unsigned cpu_want(const struct speeds *s, int mode, int auto_high);
+
+/* GHz x 100 of a ratio, as the processor's maker counts it: a bus measured
+ * within 2 % of 166.67 MHz is that */
+unsigned cpu_ghz100(const struct speeds *s, unsigned ratio);
+
 /* ratio of the current PERF_STATUS (bits 12:8) */
 unsigned cpu_cur_ratio(unsigned long perf_status_lo);
 

@@ -4,7 +4,7 @@
  *
  * W98CPU.VXD does the ring-0 work. Every second Laptop Manager reads the
  * processor through it, decides the speed (Auto: full speed while busy, the low speed
- * once mostly idle for a few seconds; or Eco / Performance fixed) and shows the
+ * once mostly idle for a few seconds; or one speed, fixed) and shows the
  * speed, load and temperature in the icon's tooltip. The fan itself belongs
  * to the laptop's embedded controller: a cooler processor is what slows it.
  *
@@ -23,13 +23,13 @@
 #include "machine.h"
 
 #define APP_NAME        "Laptop Manager"
-#define CPU_BUILD       "10"
+#define CPU_BUILD       "11"
 #define WM_TRAY         (WM_APP + 10)
 #define TRAY_ID         1
 #define BAT_TRAY_ID     2       /* the battery's own icon */
 #define TICK_TIMER      1
 
-#define IDM_MODE        200     /* + MODE_* */
+#define IDM_MODE        100     /* + MODE_*, or a ratio (up to 31) */
 #define IDM_DETAILS     230
 #define IDM_EXIT        231
 #define IDM_NEEDFN      232
@@ -37,10 +37,6 @@
 #define IDM_SHOWBAT     234
 #define IDM_LETTER      300     /* + card * 32 + (letter - 'A') */
 
-#define MODE_AUTO       0
-#define MODE_ECO      1
-#define MODE_PERF       2
-#define MODE_LAST       MODE_PERF
 /* build 2 also offered "Silent" (clock modulation, modes 3-5). On the VAIO it
  * made no difference: Silent 12.5 % felt the same as Eco (then "Quiet") and ran as warm, so
  * it is gone and a saved Silent setting becomes Auto. The VxD keeps the call;
@@ -69,7 +65,7 @@ static struct speeds spd;
 static unsigned long tsc_khz;           /* measured at the start, with plain HLT idle */
 static DWORD prev_ms;
 static struct autostate autos = { 1, 0 };
-static int mode = MODE_AUTO;
+static int mode = MODE_AUTO;            /* cpulogic.h; as saved until the speeds are known */
 static unsigned busy_pm;
 static int temp_c = -1;
 static unsigned long start_tsc_kc;
@@ -216,14 +212,16 @@ static unsigned long kc(unsigned long lo, unsigned long hi)
 
 /* ------------------------------------------------------------- speed */
 
-static int want_high(void)
-{
-    return mode == MODE_PERF || (mode == MODE_AUTO && autos.high);
-}
-
 static int v2(void)
 {
     return cur.version >= 2;
+}
+
+/* the speeds between the lowest and the highest: tried on this laptop, and a
+ * W98CPU.VXD that sets them (an older one stays loaded until the restart) */
+static int have_steps(void)
+{
+    return MACHINE_CPU_STEPS && cur.version >= 3;
 }
 
 static void apply_speed(void)
@@ -231,7 +229,7 @@ static void apply_speed(void)
     unsigned want;
     if (!spd.ok)
         return;
-    want = want_high() ? spd.hfm : spd.lfm;
+    want = cpu_want(&spd, mode, autos.high);
     if ((cur.perf_ctl_lo & 0xFFFF) != want && !vxd_set(W98CPU_SET_PERF, want))
         cpu_log("speed %04X refused", want);
     if (v2() && cur.throttle && !vxd_set(W98CPU_SET_THROTTLE, 0))     /* left on by build 2 */
@@ -248,7 +246,7 @@ static unsigned long idle_effective(void)
 
 static unsigned ghz100(unsigned ratio)     /* GHz x 100 */
 {
-    return (unsigned)((unsigned long)ratio * spd.bus_khz / 10000);
+    return cpu_ghz100(&spd, ratio);
 }
 
 static unsigned eff_ghz100(void)
@@ -335,10 +333,8 @@ static void tray_update(int add)
         lstrcpyA(tip, status_text[0] ? status_text : "CPU");
     if (temp_c >= 0)
         wsprintfA(tip + lstrlenA(tip), ", %d C", temp_c);
-    if (cur.version) {
-        static const char *const names[MODE_LAST + 1] = { " (Auto)", " (Eco)", " (Performance)" };
-        lstrcatA(tip, names[mode]);
-    }
+    if (cur.version && spd.ok)
+        lstrcatA(tip, mode == MODE_AUTO ? " (Auto)" : " (fixed)");
 
     ZeroMemory(&nid, sizeof(nid));
     nid.cbSize = sizeof(nid);
@@ -737,6 +733,7 @@ static void tick(void)
         unsigned long dkc = kc(cur.tsc_lo, cur.tsc_hi) - start_tsc_kc;
         tsc_khz = (unsigned long)((unsigned long long)dkc * 1024 / (now - start_ms));
         decide_speeds(tsc_khz);
+        mode = cpu_mode(&spd, mode, have_steps());
         decided = 1;
         /* now the deeper pause (the rate was measured with plain HLT) */
         vxd_set(W98CPU_SET_IDLE, idle_effective());
@@ -782,9 +779,8 @@ static void tick(void)
 
 static void show_details(void)
 {
-    static const char *const names[MODE_LAST + 1] = { "Auto", "Eco", "Performance" };
     char t[300];
-    wsprintfA(t, "Mode:\t\t%s", names[mode]);
+    wsprintfA(t, "Mode:\t\t%s", mode == MODE_AUTO ? "Auto" : "Fixed speed");
     if (spd.ok)
         wsprintfA(t + lstrlenA(t), "\r\nSpeed:\t\t%u.%02u GHz", eff_ghz100() / 100, eff_ghz100() % 100);
     wsprintfA(t + lstrlenA(t), "\r\nLoad:\t\t%u%%", (busy_pm + 5) / 10);
@@ -792,7 +788,7 @@ static void show_details(void)
         wsprintfA(t + lstrlenA(t), "\r\nTemperature:\t%d C", temp_c);
     if (!spd.ok)
         lstrcatA(t, "\r\n\r\nThis processor does not offer a second speed.");
-    if (!v2())
+    if (cur.version < W98CPU_VERSION)
         lstrcatA(t, "\r\n\r\nRestart Windows to finish the update.");
     MessageBoxA(main_wnd, t, APP_NAME, MB_ICONINFORMATION);
 }
@@ -1064,14 +1060,18 @@ static void tray_menu(void)
     int cmd, i, ncards;
     char t[80];
     static struct card cards[MAX_CARDS];
-    UINT sp = spd.ok ? 0 : MF_GRAYED;
-    unsigned lo = ghz100(spd.lo_ratio);
-    AppendMenuA(m, MF_STRING | sp | (mode == MODE_AUTO ? MF_CHECKED : 0), IDM_MODE + MODE_AUTO,
+    unsigned r;
+    /* the processor's speed: Auto, then every speed it has, lowest first */
+    AppendMenuA(m, MF_STRING | (spd.ok ? 0 : MF_GRAYED) | (mode == MODE_AUTO ? MF_CHECKED : 0), IDM_MODE + MODE_AUTO,
                 "&Auto: full speed only while busy");
-    wsprintfA(t, "&Eco: always %u.%02u GHz", lo / 100, lo % 100);
-    AppendMenuA(m, MF_STRING | sp | (mode == MODE_ECO ? MF_CHECKED : 0), IDM_MODE + MODE_ECO, spd.ok ? t : "&Eco");
-    wsprintfA(t, "&Performance: always %u.%02u GHz", ghz100(spd.hi_ratio) / 100, ghz100(spd.hi_ratio) % 100);
-    AppendMenuA(m, MF_STRING | sp | (mode == MODE_PERF ? MF_CHECKED : 0), IDM_MODE + MODE_PERF, spd.ok ? t : "&Performance");
+    for (r = spd.lo_ratio; spd.ok && r <= spd.hi_ratio; r++) {
+        int is = r == spd.lo_ratio ? MODE_LOW : r == spd.hi_ratio ? MODE_HIGH : (int)r;
+        if (is == (int)r && !have_steps())
+            continue;
+        wsprintfA(t, "%u.%02u GHz%s", ghz100(r) / 100, ghz100(r) % 100,
+                  is == MODE_LOW ? " (coolest)" : is == MODE_HIGH ? " (full speed)" : "");
+        AppendMenuA(m, MF_STRING | (mode == is ? MF_CHECKED : 0), IDM_MODE + is, t);
+    }
     AppendMenuA(m, MF_SEPARATOR, 0, 0);
     /* FnKeys' setting (it has no icon of its own): "Fn Lock" not ticked = the
        volume and brightness keys need Fn, as printed on the keyboard; ticked =
@@ -1112,7 +1112,7 @@ static void tray_menu(void)
     cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, main_wnd, 0);
     PostMessageA(main_wnd, WM_NULL, 0, 0);
     DestroyMenu(m);
-    if (cmd >= IDM_MODE && cmd <= IDM_MODE + MODE_LAST)
+    if (cmd >= IDM_MODE && cmd < IDM_MODE + 32)
         set_mode(cmd - IDM_MODE);
     else if (cmd == IDM_NEEDFN)
         keys_set_need_fn(!keys_need_fn());
@@ -1193,9 +1193,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev_inst, LPSTR cmdline, int show)
     if (GetLastError() == ERROR_ALREADY_EXISTS)
         return 0;                   /* already in the tray */
     log_init();
-    mode = (int)reg_dword("Mode", MODE_AUTO);
-    if (mode < MODE_AUTO || mode > MODE_LAST)
-        mode = MODE_AUTO;
+    mode = (int)reg_dword("Mode", MODE_AUTO);   /* checked once the speeds are known */
     hide_cards = reg_dword("HideCards", 1) != 0;
     show_battery = reg_dword("ShowBattery", 1) != 0;
     taskbar_created_msg = RegisterWindowMessageA("TaskbarCreated");
