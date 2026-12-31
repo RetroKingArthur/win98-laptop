@@ -115,9 +115,12 @@ void battery_details(const struct battery *b, const struct battery_words *w, cha
     int left = w->left != UNKNOWN, full = w->full != UNKNOWN && w->full;
 
     battery_tip(b, tip);
-    p = put(p, tip);
-    if (!b->known || !b->present)
+    if (!b->known || !b->present) {
+        put(p, tip);
         return;
+    }
+    p = put(p, "Battery:\t\t");
+    p = put(p, tip + sizeof("Battery ") - 1);   /* "76%, charging": every line is a name and a value */
     /* the current swings from moment to moment: a rough time, and none from a trickle */
     if (w->current != UNKNOWN && ma >= 20) {
         if (b->charging && left && full && w->full > w->left) {
@@ -129,7 +132,7 @@ void battery_details(const struct battery *b, const struct battery_words *w, cha
         }
     }
     if (left && full) {
-        p = put(p, "\r\n\r\nCharge:\t\t");
+        p = put(p, "\r\nCharge:\t\t");
         p = put_u(p, w->left);
         p = put(p, " of ");
         p = put_u(p, w->full);
