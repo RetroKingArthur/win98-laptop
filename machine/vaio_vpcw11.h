@@ -11,6 +11,7 @@
 
 #define MACHINE_FNKEYS          1
 #define MACHINE_EC_SHARED       0
+#define MACHINE_CPU_STEPS       0       /* its N280 should do them too: not tried */
 #define MACHINE_BAT_EVERY       10      /* seconds between two looks at the battery */
 #define MACHINE_BAT_DETAILS     0       /* capacity, current, voltage: not worked out */
 

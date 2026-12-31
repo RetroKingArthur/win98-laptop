@@ -6,9 +6,11 @@
  *  - Idle: a Call_When_Idle callback halts the processor (HLT, or MWAIT C2)
  *    until the next interrupt whenever Windows and every VM are idle.
  *  - Clock modulation (IA32_CLOCK_MODULATION), 1..7 eighths. Laptop Manager no longer
- *    offers it (no effect on the VAIO) and only uses it to switch it off.
+ *    offers it (no effect on the VAIO; measured on the N150: none) and only
+ *    uses it to switch it off.
  *  - Speed: writes IA32_PERF_CTL, but only the processor's own high or low
- *    frequency pair (ratio + voltage) as IA32_PERF_STATUS reports them.
+ *    frequency pair (ratio + voltage) as IA32_PERF_STATUS reports them, or a
+ *    ratio between the two at the high one's voltage, which is enough for it.
  *  - Readings for LAPMGR.EXE: CPUID, IA32_PERF_STATUS, the digital thermal
  *    sensor, APERF/MPERF.
  *
@@ -173,9 +175,11 @@ static int set_perf(u32 value)
 {
     u32 hi = info.perf_status_hi, hfm = hi & 0x1F3F, lfm = (hi >> 16) & 0x1F3F;
     u64 misc;
+    int between = (value & ~0x1F3Ful) == 0 && (value & 0x3F) == (hfm & 0x3F) &&
+                  (value >> 8) > (lfm >> 8) && (value >> 8) < (hfm >> 8);
     if (!(info.flags & W98CPU_F_ATOM) || !(info.flags & W98CPU_F_EIST))
         return 0;
-    if ((value != hfm && value != lfm) || !(hfm & 0x3F) || !(lfm & 0x3F) || (lfm >> 8) >= (hfm >> 8))
+    if ((value != hfm && value != lfm && !between) || !(hfm & 0x3F) || !(lfm & 0x3F) || (lfm >> 8) >= (hfm >> 8))
         return 0;
     misc = rdmsr(MSR_MISC_ENABLE);
     if (!(misc & MISC_EIST)) {

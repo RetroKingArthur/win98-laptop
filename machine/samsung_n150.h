@@ -3,7 +3,7 @@
  * model. From its DSDT (the embedded controller H_EC and its battery BAT1)
  * and LAPPROBE's reading of the controller.
  *
- * Only the battery so far. The BIOS handles the Fn keys through the same
+ * The battery and the processor's speeds so far. The BIOS handles the Fn keys through the same
  * embedded controller, and an early LAPPROBE that polled it from Windows
  * froze this laptop when an Fn key was pressed: so nothing is written to
  * it, its events are left to the BIOS, and it is read rarely.
@@ -17,6 +17,7 @@
 
 #define MACHINE_FNKEYS          0       /* the Fn keys and the backlight: not worked out */
 #define MACHINE_EC_SHARED       1       /* the BIOS talks to the EC while Windows runs */
+#define MACHINE_CPU_STEPS       1       /* measured: ratios 6 to 10, each at its speed */
 #define MACHINE_BAT_EVERY       30      /* seconds between two looks at the battery */
 #define MACHINE_BAT_DETAILS     1
 

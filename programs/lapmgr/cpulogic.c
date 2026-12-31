@@ -20,6 +20,37 @@ void cpu_speeds(unsigned long hi, unsigned long tsc_khz, struct speeds *s)
             s->bus_khz >= 100000 && s->bus_khz <= 270000;
 }
 
+int cpu_mode(const struct speeds *s, int mode, int steps)
+{
+    if (mode == MODE_LOW || mode == MODE_HIGH)
+        return mode;
+    if (mode <= MODE_HIGH || !s->ok)
+        return MODE_AUTO;
+    if ((unsigned)mode == s->lo_ratio)
+        return MODE_LOW;
+    if ((unsigned)mode == s->hi_ratio)
+        return MODE_HIGH;
+    return steps && (unsigned)mode > s->lo_ratio && (unsigned)mode < s->hi_ratio ? mode : MODE_AUTO;
+}
+
+unsigned cpu_want(const struct speeds *s, int mode, int auto_high)
+{
+    if (mode == MODE_AUTO)
+        return auto_high ? s->hfm : s->lfm;
+    if (mode == MODE_LOW)
+        return s->lfm;
+    if (mode == MODE_HIGH)
+        return s->hfm;
+    return (unsigned)mode << 8 | (s->hfm & 0x3F);
+}
+
+unsigned cpu_ghz100(const struct speeds *s, unsigned ratio)
+{
+    if (s->bus_khz >= 163334 && s->bus_khz <= 170000)
+        return ratio * 100 / 6;
+    return (unsigned)((unsigned long)ratio * s->bus_khz / 10000);
+}
+
 unsigned cpu_cur_ratio(unsigned long lo)
 {
     return (unsigned)((lo >> 8) & 0x1F);

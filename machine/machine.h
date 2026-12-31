@@ -6,7 +6,7 @@
  *   drivers/w98cpu      W98CPU.VXD                 processor idle, speed, temperature
  *   ------------------------------------------------------------- machine.h
  *   machine/vaio_vpcw11.h                          the Sony VAIO VPCW11S1E
- *   machine/samsung_n150.h                         the Samsung N150 (battery only)
+ *   machine/samsung_n150.h                         the Samsung N150 (battery, speeds)
  *
  * Nothing in drivers/ or programs/ knows which laptop it runs on: the
  * embedded controller's addresses and codes, the Fn keys' scan codes, the
@@ -23,6 +23,8 @@
  *                                              not built, and the names marked * are left out
  *   MACHINE_EC_SHARED                          1: the BIOS uses the EC while Windows runs, so
  *                                              /log does not read all of its memory
+ *   MACHINE_CPU_STEPS                          1: the processor's speeds between its lowest and
+ *                                              highest were tried on this laptop: offer them
  *   MACHINE_BAT_EVERY                          seconds between two looks at the battery
  *   MACHINE_SCAN_MUTE, _VOL_DOWN, _VOL_UP    * Fn key extended scan codes
  *   MACHINE_FKEY_MUTE ... _BRIGHT_UP         * the F key that carries each action

@@ -3,14 +3,14 @@
  *
  * The VxD reads the processor's identity, speed range and temperature,
  * pauses the processor (HLT) when Windows is idle, and switches between the
- * two speeds the processor itself reports (Enhanced SpeedStep high and low
- * frequency modes). Model-specific registers are only touched on the Intel
+ * speeds of the processor itself (Enhanced SpeedStep: the high and low
+ * frequency modes it reports, and the ratios between them). Model-specific registers are only touched on the Intel
  * Atom N2xx (family 6, model 0x1C) it was written for.
  */
 #ifndef W98CPU_API_H
 #define W98CPU_API_H
 
-#define W98CPU_VERSION          2   /* 2: MWAIT C2 idle, clock modulation */
+#define W98CPU_VERSION          3   /* 2: MWAIT C2 idle, clock modulation; 3: the speeds in between */
 
 #define W98CPU_IOCTL_INFO       1   /* out: W98CPU_INFO */
 #define W98CPU_IOCTL_SET        2   /* in: W98CPU_SET */
@@ -53,7 +53,8 @@ typedef struct {
 
 #define W98CPU_SET_IDLE         1   /* value: W98CPU_IDLE_* */
 #define W98CPU_SET_PERF         2   /* value: (ratio << 8) | VID, must be the
-                                       processor's own high or low pair */
+                                       processor's own high or low pair, or (version 3)
+                                       a ratio between them with the high pair's VID */
 #define W98CPU_SET_THROTTLE     3   /* value: 0 off, 1..7 = n/8 duty (12.5 % steps) */
 #define W98CPU_IDLE_OFF         0
 #define W98CPU_IDLE_HLT         1   /* C1 */
