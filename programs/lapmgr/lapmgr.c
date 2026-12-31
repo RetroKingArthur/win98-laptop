@@ -424,6 +424,11 @@ static void keys_vxd_load(void)
         cpu_log("battery: CreateFile(%s) failed, error %lu (FnKeys not installed?)", dev, GetLastError());
 }
 
+#if MACHINE_BAT_DETAILS
+static int bat_from_ec;             /* the last reading came from the EC, not from Windows */
+static void battery_tray_update(int add);
+#endif
+
 static void battery_read(void)
 {
     static int logged = -1;
@@ -445,6 +450,9 @@ static void battery_read(void)
             from = 2;
         }
     }
+#if MACHINE_BAT_DETAILS
+    bat_from_ec = from == 2;
+#endif
     /* what was read, when it changes */
     {
         int key = bat.known ? from << 20 | bat.present << 18 | bat.ac << 17 | bat.charging << 16 | bat.percent : 0;
@@ -462,6 +470,37 @@ static void battery_read(void)
         }
     }
 }
+
+#if MACHINE_BAT_DETAILS
+static unsigned ec_word(unsigned long addr)     /* high byte first; FFFFh: unknown */
+{
+    unsigned hi, lo;
+    return ec_byte(addr, &hi) && ec_byte(addr + 1, &lo) ? hi << 8 | lo : 0xFFFF;
+}
+
+/* a click on the battery's icon. The EC is asked for these only here. */
+static void show_battery_details(void)
+{
+    static int open;
+    struct battery_words w = { 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF };
+    char t[BATTERY_DETAILS_MAX];
+    if (open)
+        return;
+    open = 1;
+    battery_read();
+    battery_tray_update(0);
+    if (bat_from_ec) {
+        w.left = ec_word(MACHINE_EC_BAT_LEFT);
+        w.full = ec_word(MACHINE_EC_BAT_FULL);
+        w.design = ec_word(MACHINE_EC_BAT_DESIGN);
+        w.current = ec_word(MACHINE_EC_BAT_CURRENT);
+        w.mv = ec_word(MACHINE_EC_BAT_VOLTAGE);
+    }
+    battery_details(&bat, &w, t);
+    MessageBoxA(main_wnd, t, "Battery", MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+    open = 0;
+}
+#endif
 
 /* 16x16. On mains power a plug; on the battery, a battery lying on its side,
  * filled from the left as far as it is charged (red at 10 percent and less,
@@ -1101,8 +1140,13 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM w, LPARAM l)
     }
     switch (m) {
     case WM_TRAY:
-        if (w == BAT_TRAY_ID)       /* the battery's icon: its tooltip says it all */
-            return 0;
+        if (w == BAT_TRAY_ID) {     /* the battery's icon */
+#if MACHINE_BAT_DETAILS
+            if (l == WM_LBUTTONUP || l == WM_RBUTTONUP)
+                show_battery_details();
+#endif
+            return 0;               /* no details: its tooltip says it all */
+        }
         if (l == WM_LBUTTONUP && cur.version)
             show_details();
         else if (l == WM_RBUTTONUP && cur.version)

@@ -36,6 +36,10 @@
  *   MACHINE_EC_BATD_LO, _HI, _ABST, _RSOC,
  *   MACHINE_BATD_PRESENT, _AC, MACHINE_ABST_CHARGING
  *                                              the battery's EC bytes and bits
+ *   MACHINE_BAT_DETAILS                        1: a click on the battery icon shows its
+ *                                              capacity, current and voltage, from
+ *   MACHINE_EC_BAT_LEFT, _CURRENT, _VOLTAGE,
+ *   _DESIGN, _FULL                             these 16-bit words (high byte first)
  */
 #ifndef MACHINE_H
 #define MACHINE_H

@@ -81,3 +81,79 @@ int battery_warning(const struct battery *b, int *warned)
     }
     return 0;
 }
+
+#if MACHINE_BAT_DETAILS
+#define UNKNOWN 0xFFFFu
+
+static char *put_u(char *p, unsigned long n)
+{
+    char d[12];
+    int i = 0;
+    do
+        d[i++] = (char)('0' + n % 10);
+    while (n /= 10);
+    while (i)
+        *p++ = d[--i];
+    *p = 0;
+    return p;
+}
+
+static char *put_time(char *p, unsigned long minutes)
+{
+    if (minutes >= 60) {
+        p = put_u(p, minutes / 60);
+        p = put(p, " h ");
+    }
+    p = put_u(p, minutes % 60);
+    return put(p, " min");
+}
+
+void battery_details(const struct battery *b, const struct battery_words *w, char *out)
+{
+    char *p = out, tip[64];
+    unsigned ma = w->current >= 0x8000u ? 0x10000u - w->current : w->current;
+    int left = w->left != UNKNOWN, full = w->full != UNKNOWN && w->full;
+
+    battery_tip(b, tip);
+    p = put(p, tip);
+    if (!b->known || !b->present)
+        return;
+    /* the current swings from moment to moment: a rough time, and none from a trickle */
+    if (w->current != UNKNOWN && ma >= 20) {
+        if (b->charging && left && full && w->full > w->left) {
+            p = put(p, "\r\nFull in:\t\tabout ");
+            p = put_time(p, (unsigned long)(w->full - w->left) * 60 / ma);
+        } else if (!b->ac && left) {
+            p = put(p, "\r\nTime left:\t\tabout ");
+            p = put_time(p, (unsigned long)w->left * 60 / ma);
+        }
+    }
+    if (left && full) {
+        p = put(p, "\r\n\r\nCharge:\t\t");
+        p = put_u(p, w->left);
+        p = put(p, " of ");
+        p = put_u(p, w->full);
+        p = put(p, " mAh");
+    }
+    if (full && w->design != UNKNOWN && w->design) {
+        p = put(p, "\r\nCondition:\t\t");
+        p = put_u(p, (unsigned long)w->full * 100 / w->design);
+        p = put(p, "% of ");
+        p = put_u(p, w->design);
+        p = put(p, " mAh when new");
+    }
+    if (w->current != UNKNOWN) {
+        p = put(p, b->charging ? "\r\nCharging at:\t" : b->ac ? "\r\nCurrent:\t\t" : "\r\nUsing:\t\t");
+        p = put_u(p, ma);
+        p = put(p, " mA");
+    }
+    if (w->mv != UNKNOWN) {
+        p = put(p, "\r\nVoltage:\t\t");
+        p = put_u(p, w->mv / 1000);
+        p = put(p, ".");
+        *p++ = (char)('0' + w->mv / 100 % 10);
+        *p++ = (char)('0' + w->mv / 10 % 10);
+        put(p, " V");
+    }
+}
+#endif

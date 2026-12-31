@@ -18,6 +18,7 @@
 #define MACHINE_FNKEYS          0       /* the Fn keys and the backlight: not worked out */
 #define MACHINE_EC_SHARED       1       /* the BIOS talks to the EC while Windows runs */
 #define MACHINE_BAT_EVERY       30      /* seconds between two looks at the battery */
+#define MACHINE_BAT_DETAILS     1
 
 /* ---- battery (H_EC fields, as the DSDT's BAT1._BST reads them) */
 #define MACHINE_EC_BATD_LO      0x80    /* bit 0 B1EX: a battery is in; bit 2 ACEX: mains power */
@@ -27,5 +28,11 @@
 #define MACHINE_BATD_PRESENT    0x0001
 #define MACHINE_BATD_AC         0x0004
 #define MACHINE_ABST_CHARGING   0x02
+/* the details: 16-bit words, high byte first (BAT1._BST and _BIF swap them), FFFFh unknown */
+#define MACHINE_EC_BAT_LEFT     0xA2    /* B1RA: what is left, mAh */
+#define MACHINE_EC_BAT_CURRENT  0xA4    /* B1PR: the current, mA; negative while discharging */
+#define MACHINE_EC_BAT_VOLTAGE  0xA6    /* B1VO: mV */
+#define MACHINE_EC_BAT_DESIGN   0xB0    /* B1DA: the capacity when new, mAh */
+#define MACHINE_EC_BAT_FULL     0xB2    /* B1DF: the capacity at the last full charge, mAh */
 
 #endif

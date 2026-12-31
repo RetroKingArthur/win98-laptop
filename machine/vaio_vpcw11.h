@@ -12,6 +12,7 @@
 #define MACHINE_FNKEYS          1
 #define MACHINE_EC_SHARED       0
 #define MACHINE_BAT_EVERY       10      /* seconds between two looks at the battery */
+#define MACHINE_BAT_DETAILS     0       /* capacity, current, voltage: not worked out */
 
 /* ---- Fn keys
  * Fn+F2 / F3 / F4 arrive from the keyboard as extended scan codes; plain

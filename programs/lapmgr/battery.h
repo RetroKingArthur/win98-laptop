@@ -28,4 +28,14 @@ void battery_tip(const struct battery *b, char *out);
  * is cleared by mains power or a charge above 15 percent */
 int battery_warning(const struct battery *b, int *warned);
 
+/* the details behind the icon, on a machine whose EC words for them are known
+ * (MACHINE_BAT_DETAILS); 0xFFFF: unknown */
+struct battery_words {
+    unsigned left, full, design;        /* mAh */
+    unsigned current;                   /* mA, 16 bits signed: negative while discharging */
+    unsigned mv;
+};
+#define BATTERY_DETAILS_MAX 256
+void battery_details(const struct battery *b, const struct battery_words *w, char *out);
+
 #endif

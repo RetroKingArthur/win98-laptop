@@ -12,7 +12,7 @@ Sony, Intel or Microsoft.
 | `programs/fnkeys/` | `FNKEYS.EXE` + `FNHOOK.DLL` (FnKeys): volume, mute and brightness on the Fn keys, with a bar on screen; Fn Lock | works on the VAIO |
 | `programs/lapmgr/` | `LAPMGR.EXE` (Laptop Manager): processor speed (Auto / Eco / Performance) and temperature in the tray, the battery icon, Fn Lock, hiding empty card drives and their letters | works on the VAIO; the battery has only been seen as "no battery" |
 | `probe/` | `LAPPROBE.EXE` + `W98PROBE.VXD`: reads what a machine file for a new laptop is worked out from (the model, the BIOS's ACPI tables, the embedded controller's bytes, the backlight registers, the Fn keys' scan codes and events) and writes it next to itself. Read only; Setup does not install it `probe/dos/` is `LAPDOS.COM`, the same from plain DOS, for a laptop whose Fn keys stop Windows | `LAPPROBE` loaded and ran on a Samsung netbook, which then froze when Fn keys were pressed; `LAPDOS.COM` runs in QEMU under FreeDOS (tables saved, DSDT decompiles, keys logged) and has not run on a laptop |
-| `machine/` | `machine.h`, and `vaio_vpcw11.h`: every number that belongs to this laptop model. `samsung_n150.h`: the Samsung N150, the battery only | the N150's battery icon works on the laptop |
+| `machine/` | `machine.h`, and `vaio_vpcw11.h`: every number that belongs to this laptop model. `samsung_n150.h`: the Samsung N150, the battery only | the N150's battery icon and its details (click it) work on the laptop |
 | `tests/` | host tests | |
 | `tools/` | `mkvxd.py` (links a VxD without the DDK), `check_layers.sh` | |
 | `common/rt.c` | the few C runtime pieces the programs need | |
