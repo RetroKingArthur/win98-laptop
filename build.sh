@@ -10,7 +10,8 @@
 #              W98PROBE.VXD  read only (not installed by Setup)
 #              LAPDOS.COM    the same from plain DOS
 #
-# for the machine in machine/ (MACHINE_FILE, default the VAIO VPCW11S1E).
+# for the VAIO VPCW11S1E (machine/vaio_vpcw11.h), and in samsung-n150/ the
+# battery half (LAPMGR.EXE, W98KEYS.VXD) for the Samsung N150.
 #
 #   ./build.sh [outdir]       default outdir: ./build
 #
@@ -38,13 +39,17 @@ cc -Wall -Wextra $INC -o "$work/test_cpu" "$here/tests/test_cpu.c" "$M/cpulogic.
 # shellcheck disable=SC2086
 cc -Wall -Wextra $INC -o "$work/test_battery" "$here/tests/test_battery.c" "$M/battery.c"
 "$work/test_battery"
+N150='-DMACHINE_FILE="samsung_n150.h"'
+# shellcheck disable=SC2086
+cc -Wall -Wextra $INC "$N150" -o "$work/test_battery_n150" "$here/tests/test_battery_n150.c" "$M/battery.c"
+"$work/test_battery_n150"
 
 # ---- the VxDs: clang for i686 COFF, linked to LE by tools/mkvxd.py
-vxd() {
+vxd() {        # source, object, file, name, description, [compiler option]
     # shellcheck disable=SC2086
     clang -target i686-pc-windows-msvc -march=i486 -mno-sse -mno-mmx -O2 \
           -ffreestanding -fno-builtin -fno-stack-protector \
-          -fno-asynchronous-unwind-tables -fno-ident -Wall -Wextra $INC \
+          -fno-asynchronous-unwind-tables -fno-ident -Wall -Wextra $INC ${6:-} \
           -c "$1" -o "$work/$2.obj"
     python3 -I "$here/tools/mkvxd.py" "$work/$2.obj" "$out/$3" "$4" "$5" >/dev/null
 }
@@ -77,6 +82,15 @@ $CC $UCFLAGS -DRT_GUI -o "$out/LAPMGR.EXE" "$M/lapmgr.c" "$M/cpulogic.c" "$M/bat
     $W98LINK -mwindows -Wl,--subsystem,windows:4.0 -e _WinMainCRTStartup \
     -lshell32 -ladvapi32 -lgdi32 -luser32 -lkernel32 -lgcc
 
+# ---- the Samsung N150: only what its machine file covers, the battery
+mkdir -p "$out/samsung-n150"
+vxd "$here/drivers/w98keys/w98keys.c" w98keys_n150 samsung-n150/W98KEYS.VXD W98KEYS "W98KEYS Fn key VxD" "$N150"
+# shellcheck disable=SC2086
+$CC $UCFLAGS "$N150" -DRT_GUI -o "$out/samsung-n150/LAPMGR.EXE" "$M/lapmgr.c" "$M/cpulogic.c" "$M/battery.c" \
+    "$here/common/rt.c" "$work/lapmgr_res.o" \
+    $W98LINK -mwindows -Wl,--subsystem,windows:4.0 -e _WinMainCRTStartup \
+    -lshell32 -ladvapi32 -lgdi32 -luser32 -lkernel32 -lgcc
+
 # ---- the probe: what a machine file for a new laptop is worked out from
 P=$here/probe
 vxd "$P/w98probe.c" w98probe W98PROBE.VXD W98PROBE "W98PROBE read-only hardware probe VxD"
@@ -88,4 +102,5 @@ $CC $UCFLAGS -I"$P" -DRT_GUI -o "$out/LAPPROBE.EXE" "$P/lapprobe.c" "$here/commo
 "$P/dos/build.sh" "$out" >/dev/null     # LAPDOS.COM: the same from plain DOS
 
 ls -l "$out/W98PROBE.VXD" "$out/LAPPROBE.EXE" "$out/LAPDOS.COM"
+ls -l "$out/samsung-n150/W98KEYS.VXD" "$out/samsung-n150/LAPMGR.EXE"
 ls -l "$out/W98KEYS.VXD" "$out/W98CPU.VXD" "$out/FNKEYS.EXE" "$out/FNHOOK.DLL" "$out/LAPMGR.EXE"

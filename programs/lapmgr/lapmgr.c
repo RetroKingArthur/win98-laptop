@@ -27,7 +27,6 @@
 #define WM_TRAY         (WM_APP + 10)
 #define TRAY_ID         1
 #define BAT_TRAY_ID     2       /* the battery's own icon */
-#define BAT_EVERY        10      /* seconds between two looks at the battery */
 #define TICK_TIMER      1
 
 #define IDM_MODE        200     /* + MODE_* */
@@ -375,7 +374,7 @@ static void tray_remove(void)
 /* ------------------------------------------------------------- battery
  * A second icon next to the clock: how full the battery is, and whether the
  * computer runs on mains power. Windows 98 shows a battery only when it runs
- * on ACPI or APM, which this VAIO's Windows does not; the embedded
+ * on ACPI or APM, which these laptops' Windows does not; the embedded
  * controller has the numbers all the same (battery.h), and FnKeys' helper
  * W98KEYS.VXD reads its memory. If Windows does know the battery, Windows
  * is asked and the controller is left alone: it then belongs to Windows'
@@ -600,7 +599,7 @@ static void ec_log_memory(void)
     unsigned v;
     int i, n = 0;
 
-    if (!log_path[0] || keys_vxd == INVALID_HANDLE_VALUE)
+    if (MACHINE_EC_SHARED || !log_path[0] || keys_vxd == INVALID_HANDLE_VALUE)
         return;
     for (i = 0; i < 256; i++) {
         if (!ec_byte((unsigned long)i, &v)) {
@@ -1111,7 +1110,7 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM w, LPARAM l)
         return 0;
     case WM_TIMER: {
         static int n;
-        if (n % BAT_EVERY == 0)
+        if (n % MACHINE_BAT_EVERY == 0)
             battery_check();
         if (n++ % CARD_EVERY == 0)
             cards_check();
